@@ -57,7 +57,15 @@ class PhantomEngine:
         with open(config_path, "r", encoding="utf-8") as f:
             loaded = yaml.safe_load(f) or {}
         # Merge defaults so missing sections never crash the app.
-        return _deep_merge(DEFAULT_CONFIG, loaded)
+        merged = _deep_merge(DEFAULT_CONFIG, loaded)
+
+        # Layer the gitignored local override (generated secrets) on top.
+        local_path = Path("config/config.local.yaml")
+        if local_path.exists():
+            with open(local_path, "r", encoding="utf-8") as f:
+                local = yaml.safe_load(f) or {}
+            merged = _deep_merge(merged, local)
+        return merged
 
     def setup_logging(self):
         Path("logs").mkdir(exist_ok=True)

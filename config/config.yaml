@@ -18,6 +18,7 @@ security:
   # PHANTOMPHISH_AUTHORIZED=1 is set). Flip it only once you have written
   # authorization for the target population.
   authorization_acknowledged: false
-  # encryption_key / hash_salt are generated automatically on first run.
-  # Do NOT commit a real key to a public repo — leave this as the placeholder.
+  # Leave this as the placeholder. On first run the real encryption_key and
+  # hash_salt are generated into config/config.local.yaml (which is gitignored
+  # and overrides this file), so a live key is never written back here.
   encryption_key: "change_this_to_a_secure_random_key"

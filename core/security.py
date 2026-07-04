@@ -71,17 +71,31 @@ class SecurityManager:
         self._persist_config()
 
     def _persist_config(self):
-        config_path = Path("config/config.yaml")
-        if not config_path.exists():
-            return
-        with open(config_path, "r", encoding="utf-8") as f:
-            disk = yaml.safe_load(f) or {}
-        disk.setdefault("security", {})
-        disk["security"]["encryption_key"] = self.config["security"].get("encryption_key")
+        """Persist generated secrets to the gitignored local override file.
+
+        The committed config/config.yaml keeps only the placeholder key. Real
+        secrets live in config/config.local.yaml (gitignored), which the engine
+        merges over config.yaml at load time. This makes it impossible to leak a
+        live key by committing the template.
+        """
+        local_path = Path("config/config.local.yaml")
+        local = {}
+        if local_path.exists():
+            with open(local_path, "r", encoding="utf-8") as f:
+                local = yaml.safe_load(f) or {}
+        local.setdefault("security", {})
+        local["security"]["encryption_key"] = self.config["security"].get("encryption_key")
         if self.config["security"].get("hash_salt"):
-            disk["security"]["hash_salt"] = self.config["security"]["hash_salt"]
-        with open(config_path, "w", encoding="utf-8") as f:
-            yaml.dump(disk, f, default_flow_style=False, sort_keys=False)
+            local["security"]["hash_salt"] = self.config["security"].get("hash_salt")
+
+        local_path.parent.mkdir(exist_ok=True)
+        header = (
+            "# PhantomPhish local secrets - AUTO-GENERATED. DO NOT COMMIT.\n"
+            "# Gitignored; overrides config/config.yaml at runtime.\n"
+        )
+        with open(local_path, "w", encoding="utf-8") as f:
+            f.write(header)
+            yaml.dump(local, f, default_flow_style=False, sort_keys=False)
 
     # ------------------------------------------------------------------ #
     # Data protection helpers
