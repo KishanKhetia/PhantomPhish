@@ -1,0 +1,24 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Runtime data — never commit captured simulation data
+outputs/*.db
+outputs/*.db.txt
+logs/*.log
+
+# Local secrets / generated keys
+# (config.yaml holds a generated encryption key + salt once run — keep it local)
+config/config.local.yaml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

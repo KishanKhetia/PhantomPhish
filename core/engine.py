@@ -1,0 +1,119 @@
+"""PhantomPhish orchestration engine.
+
+Loads configuration, wires the subsystems together (security, templates,
+campaigns, reporting, server) and runs background retention cleanup.
+"""
+
+import logging
+import threading
+import time
+from pathlib import Path
+
+import yaml
+
+from campaign_manager import CampaignManager
+from core.reporting import ReportBuilder
+from core.security import SecurityManager
+from core.server import PhantomServer
+from core.template_manager import TemplateManager
+
+DEFAULT_CONFIG = {
+    "general": {
+        "debug": False,
+        "data_retention_hours": 24,
+        "default_port": 8080,
+        "bind_host": "127.0.0.1",
+    },
+    "simulation": {
+        "training_redirect": "/training",
+    },
+    "security": {
+        "auto_cleanup": True,
+        "authorization_acknowledged": False,
+        "encryption_key": "change_this_to_a_secure_random_key",
+    },
+}
+
+
+class PhantomEngine:
+    def __init__(self):
+        self.config = self.load_config()
+        self.setup_logging()
+        self.security = SecurityManager(self.config)
+        self.campaigns = CampaignManager(security_manager=self.security)
+        self.templates = TemplateManager()
+        self.reports = ReportBuilder(self.campaigns)
+        self.start_cleanup_scheduler()
+
+    # ------------------------------------------------------------------ #
+    # Config & logging
+    # ------------------------------------------------------------------ #
+    def load_config(self):
+        config_path = Path("config/config.yaml")
+        if not config_path.exists():
+            config_path.parent.mkdir(exist_ok=True)
+            with open(config_path, "w", encoding="utf-8") as f:
+                yaml.dump(DEFAULT_CONFIG, f, default_flow_style=False, sort_keys=False)
+        with open(config_path, "r", encoding="utf-8") as f:
+            loaded = yaml.safe_load(f) or {}
+        # Merge defaults so missing sections never crash the app.
+        return _deep_merge(DEFAULT_CONFIG, loaded)
+
+    def setup_logging(self):
+        Path("logs").mkdir(exist_ok=True)
+        level = logging.DEBUG if self.config["general"].get("debug") else logging.INFO
+        logging.basicConfig(
+            level=level,
+            format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+            handlers=[
+                logging.FileHandler("logs/phantomphish.log"),
+                logging.StreamHandler(),
+            ],
+        )
+        self.logger = logging.getLogger("PhantomPhish")
+
+    # ------------------------------------------------------------------ #
+    # Retention cleanup
+    # ------------------------------------------------------------------ #
+    def start_cleanup_scheduler(self):
+        if not self.config["security"].get("auto_cleanup", True):
+            return
+        thread = threading.Thread(
+            target=self._cleanup_loop, daemon=True, name="CleanupScheduler"
+        )
+        thread.start()
+        self.logger.info("Automatic retention cleanup scheduler started")
+
+    def _cleanup_loop(self):
+        while True:
+            time.sleep(3600)
+            try:
+                cleaned = self.security.cleanup_old_data(self.campaigns.db_path)
+                if cleaned:
+                    self.logger.debug("Cleaned %d old records", cleaned)
+            except Exception as e:  # noqa: BLE001
+                self.logger.error("Cleanup loop error: %s", e)
+
+    # ------------------------------------------------------------------ #
+    # Public API
+    # ------------------------------------------------------------------ #
+    def list_templates(self):
+        return self.templates.get_available_templates()
+
+    def start_server(self, port=None, host=None):
+        port = port or self.config["general"].get("default_port", 8080)
+        host = host or self.config["general"].get("bind_host", "127.0.0.1")
+        server = PhantomServer(
+            port=port, host=host, config=self.config, campaign_manager=self.campaigns
+        )
+        server.run()
+
+
+def _deep_merge(base, override):
+    result = dict(base)
+    for key, value in override.items():
+        if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+            result[key] = _deep_merge(result[key], value)
+        else:
+            result[key] = value
+    return result

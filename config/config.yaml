@@ -1,0 +1,23 @@
+# PhantomPhish configuration
+# Authorized security-awareness simulations only.
+
+general:
+  debug: false
+  data_retention_hours: 24     # captured events are auto-purged after this window
+  default_port: 8080
+  bind_host: "127.0.0.1"       # bind to loopback by default; change only for a real exercise
+
+simulation:
+  # Where a recipient is sent after submitting the lure form. Point this at the
+  # built-in debrief page (/training) or an external LMS awareness module.
+  training_redirect: "/training"
+
+security:
+  auto_cleanup: true
+  # Hard gate: the server refuses to start until this is true (or
+  # PHANTOMPHISH_AUTHORIZED=1 is set). Flip it only once you have written
+  # authorization for the target population.
+  authorization_acknowledged: false
+  # encryption_key / hash_salt are generated automatically on first run.
+  # Do NOT commit a real key to a public repo — leave this as the placeholder.
+  encryption_key: "change_this_to_a_secure_random_key"

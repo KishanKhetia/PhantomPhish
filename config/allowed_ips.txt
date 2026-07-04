@@ -1,0 +1,4 @@
+# List of allowed IP addresses for admin access
+# Use # for comments
+127.0.0.1
+localhost

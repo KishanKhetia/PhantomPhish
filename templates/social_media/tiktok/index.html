@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log in | TikTok</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;}
+body{background:#ffffff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;color:#1a1a1a;}
+.card{background:#fff;width:100%;max-width:410px;border:1px solid #eaeaea;border-radius:10px;padding:40px 36px;box-shadow:0 2px 18px rgba(0,0,0,.09);}
+.logo{text-align:center;margin-bottom:22px;min-height:40px;}
+h1{font-size:23px;font-weight:600;text-align:center;margin-bottom:6px;}
+.subtitle{text-align:center;color:#5f6368;font-size:14px;margin-bottom:26px;}
+.field{margin-bottom:15px;}
+label{display:block;font-size:13px;color:#444;margin-bottom:6px;}
+input[type=email],input[type=text],input[type=password]{width:100%;padding:13px 14px;font-size:15px;border:1px solid #cbcbcb;border-radius:6px;outline:none;transition:border-color .15s,box-shadow .15s;}
+input:focus{border-color:#fe2c55;box-shadow:0 0 0 3px #fe2c5522;}
+.row{display:flex;align-items:center;justify-content:space-between;margin:12px 0 22px;font-size:13px;}
+.row label{display:flex;align-items:center;gap:6px;margin:0;color:#444;}
+a{color:#fe2c55;text-decoration:none;}
+a:hover{text-decoration:underline;}
+.btn{width:100%;padding:13px;border:none;border-radius:4px;background:#fe2c55;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s;}
+.btn:hover{background:#e0264c;}
+.footer{text-align:center;margin-top:22px;font-size:12px;color:#9098a1;line-height:1.6;}
+.wordmark{font-size:30px;font-weight:700;letter-spacing:-.5px;}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="logo"><span class="wordmark" style="color:#010101;">TikTok</span></div>
+  <h1>Log in to TikTok</h1>
+  <p class="subtitle">Manage your account and content</p>
+  <form method="POST" action="__PHANTOM_ACTION__">
+    <div class="field">
+      <label for="username">Email or username</label>
+      <input type="text" id="username" name="username" placeholder="Email or username" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Password" required>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" name="remember"> Keep me signed in</label>
+      <a href="#">Forgot password?</a>
+    </div>
+    <button type="submit" class="btn">Log in</button>
+  </form>
+  <div class="footer">&copy; TikTok &nbsp; Terms &nbsp; Privacy Policy</div>
+</main>
+__PHANTOM_TRACKER__
+</body>
+</html>

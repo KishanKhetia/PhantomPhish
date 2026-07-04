@@ -1,0 +1,15 @@
+{
+    "_comment": "Domains authorized to host simulations. loopback (localhost/127.0.0.1) is always allowed. Add each engagement's landing domain here with written authorization details. 'expires' is a Unix timestamp after which authorization is treated as revoked.",
+    "example.com": {
+        "authorized_by": "Security Team",
+        "expires": 1798761600,
+        "purpose": "Security awareness training",
+        "contact": "security@example.com"
+    },
+    "test.local": {
+        "authorized_by": "Internal Testing",
+        "expires": 1798761600,
+        "purpose": "Development and testing",
+        "contact": "dev@example.com"
+    }
+}
