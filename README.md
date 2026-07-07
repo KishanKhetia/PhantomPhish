@@ -98,7 +98,8 @@ core/
   admin.py              Optional read-only reporting dashboard (loopback)
   evasion.py            Neutralised no-op (evasion intentionally unsupported)
 modules/                Third-party integration stubs (AiTM tools NOT integrated)
-templates/              Lure templates + _training debrief page
+templates/              Lure landing templates + _training debrief page
+lure_emails/            Ready-to-send lure email copy ({{name}}/{{link}} placeholders)
 tools/build_templates.py  Regenerates the branded templates
 config/                 config.yaml, authorized_domains.json, allowed_ips.txt
 docs/                   ETHICS.md, SETUP.md, TEMPLATES.md
