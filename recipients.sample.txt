@@ -1,0 +1,15 @@
+# PhantomPhish sample recipient list
+#
+# One recipient per line. Format:
+#     email
+#     email,Full Name
+#
+# Lines starting with '#' are ignored.
+# Only add people you are AUTHORIZED to include in the simulation.
+#
+# Copy this to a private file (e.g. recipients.txt) for real engagements —
+# that filename is gitignored so a real, PII-containing list is never committed.
+
+alice@example.com,Alice Anderson
+bob@example.com,Bob Brown
+carol@example.com

@@ -8,9 +8,28 @@ against your own organization or a client under a signed engagement.
 
 import argparse
 import sys
+from pathlib import Path
 
 from core.engine import PhantomEngine
 from core.security import AuthorizationError
+
+DEFAULT_RECIPIENTS_FILE = "recipients.sample.txt"
+
+
+def _parse_recipient_file(path):
+    """Parse a recipients file. One per line: 'email' or 'email,Full Name'."""
+    recipients = []
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if "," in line:
+                email, name = line.split(",", 1)
+                recipients.append((email.strip(), name.strip()))
+            else:
+                recipients.append((line, ""))
+    return recipients
 
 BANNER = r"""
   ___  _                 _              ___  _    _      _
@@ -67,17 +86,56 @@ def cmd_campaign_list(engine, args):
 
 
 def cmd_campaign_add_recipients(engine, args):
-    emails = []
+    recipients = []
     if args.file:
-        with open(args.file, "r", encoding="utf-8") as f:
-            emails = [line.strip() for line in f if line.strip() and not line.startswith("#")]
+        recipients += _parse_recipient_file(args.file)
     if args.emails:
-        emails += [e.strip() for e in args.emails.split(",") if e.strip()]
-    if not emails:
+        recipients += [(e.strip(), "") for e in args.emails.split(",") if e.strip()]
+    if not recipients:
         print("No recipients supplied. Use --emails a@b.com,c@d.com or --file list.txt")
         sys.exit(1)
-    created = engine.campaigns.add_recipients_bulk(args.campaign, emails)
+    created = engine.campaigns.add_recipients_bulk(args.campaign, recipients)
     print(f"Added {len(created)} recipient(s) to {args.campaign}.")
+
+
+def cmd_campaign_quickstart(engine, args):
+    """One-shot: create a campaign, add recipients, print links + next steps."""
+    template = args.template
+    if not engine.templates.template_exists(template):
+        print(f"Error: template '{template}' not found. Use 'list-templates'.")
+        sys.exit(1)
+
+    recipients = []
+    if args.emails:
+        recipients += [(e.strip(), "") for e in args.emails.split(",") if e.strip()]
+    file = args.file
+    if not file and not args.emails and Path(DEFAULT_RECIPIENTS_FILE).exists():
+        file = DEFAULT_RECIPIENTS_FILE
+        print(f"No --emails/--file given; using {DEFAULT_RECIPIENTS_FILE}")
+    if file:
+        recipients += _parse_recipient_file(file)
+    if not recipients:
+        print(f"No recipients found. Pass --emails, --file, or create {DEFAULT_RECIPIENTS_FILE}")
+        sys.exit(1)
+
+    base = args.base_url
+    cid = engine.campaigns.create_campaign(args.name, template, base)
+    engine.campaigns.add_recipients_bulk(cid, recipients)
+
+    print(f"\nCampaign ready: {cid}  ({args.name}, template {template})")
+    print(f"Recipients: {len(recipients)}\n")
+    print("Per-recipient lure links (put each in that person's email):")
+    for rec in engine.campaigns.list_recipients(cid):
+        link = engine.campaigns.generate_link(base, cid, rec["rid"])
+        label = rec.get("name") or rec.get("email") or rec["rid"]
+        print(f"  {label}: {link}")
+
+    port = base.split(":")[-1] if ":" in base else "8080"
+    print("\nNext steps:")
+    print(f"  1. Start the server : python phantom.py serve --port {port}")
+    print("  2. Recipients open their links above")
+    print(f"  3. View results     : python phantom.py report --campaign {cid}")
+    print(f"     Client CSV        : python phantom.py report --campaign {cid} --csv --out results.csv")
 
 
 def cmd_campaign_links(engine, args):
@@ -147,6 +205,16 @@ def build_parser():
     cl.add_argument("--campaign", required=True)
     cl.add_argument("--base-url", default=None)
 
+    qs = csub.add_parser(
+        "quickstart",
+        help="One-shot: create campaign, add recipients, print links + next steps",
+    )
+    qs.add_argument("--name", default="Demo Simulation")
+    qs.add_argument("--template", default="email/Gmail", help="e.g. email/Gmail")
+    qs.add_argument("--emails", help="Comma-separated emails (optional)")
+    qs.add_argument("--file", help=f"Recipients file (optional; defaults to {DEFAULT_RECIPIENTS_FILE})")
+    qs.add_argument("--base-url", default="localhost:8080")
+
     r = sub.add_parser("report", help="Show a campaign report")
     r.add_argument("--campaign", required=True)
     r.add_argument("--json", action="store_true", help="Machine-readable JSON")
@@ -177,6 +245,7 @@ def main():
             "list": cmd_campaign_list,
             "add-recipients": cmd_campaign_add_recipients,
             "links": cmd_campaign_links,
+            "quickstart": cmd_campaign_quickstart,
         }[args.subcommand](engine, args)
 
 

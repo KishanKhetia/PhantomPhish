@@ -47,6 +47,10 @@ pip install -r requirements.txt
 # 2. See available lure templates
 python phantom.py list-templates
 
+# Fast path: create a campaign, load recipients.sample.txt, and print links + next steps
+python phantom.py campaign quickstart --name "Q3 Finance Test" --template email/Outlook
+
+# ...or do it step by step:
 # 3. Create a campaign
 python phantom.py campaign create --name "Q3 Finance Test" --template email/Outlook
 

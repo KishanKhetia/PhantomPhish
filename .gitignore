@@ -17,6 +17,11 @@ logs/*.log
 # (config.yaml holds a generated encryption key + salt once run — keep it local)
 config/config.local.yaml
 
+# Real recipient lists contain PII — never commit them. The shipped
+# recipients.sample.txt is the only one tracked.
+recipients*.txt
+!recipients.sample.txt
+
 # OS / editor
 .DS_Store
 Thumbs.db
