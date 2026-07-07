@@ -96,6 +96,101 @@ Keep the sending domain within your authorized scope.
 - To wipe everything for an engagement, stop the server and delete
   `outputs/phantomphish.db`.
 
+## Running on Kali / Parrot Linux
+
+Both are Debian-based, so the steps are identical. Note that recent releases
+follow PEP 668 and block system-wide `pip`, so a virtualenv is required.
+
+```bash
+git clone https://github.com/KishanKhetia/PhantomPhish.git
+cd PhantomPhish
+
+sudo apt install -y python3-venv        # usually already present
+python3 -m venv venv
+source venv/bin/activate                # do this in every new terminal
+pip install -r requirements.txt
+
+export PHANTOMPHISH_AUTHORIZED=1         # or set the config flag
+python phantom.py list-templates
+python -m pytest                         # optional sanity check
+python phantom.py serve --port 8080      # http://127.0.0.1:8080/email/Gmail
+```
+
+To let target machines reach the page during an engagement, bind to all
+interfaces and open the port:
+
+```bash
+python phantom.py serve --host 0.0.0.0 --port 8080
+sudo ufw allow 8080/tcp                  # if ufw is active
+```
+
+Add the engagement's landing domain to `config/authorized_domains.json` (with an
+`expires` timestamp). Loopback is always allowed; other hosts must be listed.
+
+## Fronting with a reverse proxy + TLS (engagement deployment)
+
+The built-in Flask server is a dev server and should not face the internet
+directly. For a real, authorized external engagement, run the app under a WSGI
+server bound to loopback and put a reverse proxy in front to terminate TLS.
+
+**1. Run the app with gunicorn** (the `wsgi.py` entry point enforces the
+authorization gate, so gunicorn cannot bypass it):
+
+```bash
+source venv/bin/activate
+pip install gunicorn
+export PHANTOMPHISH_AUTHORIZED=1
+gunicorn --workers 2 --bind 127.0.0.1:8080 wsgi:application
+```
+
+Optionally run it as a service (`/etc/systemd/system/phantomphish.service`):
+
+```ini
+[Unit]
+Description=PhantomPhish
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/PhantomPhish
+Environment=PHANTOMPHISH_AUTHORIZED=1
+ExecStart=/opt/PhantomPhish/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8080 wsgi:application
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+**2a. Caddy** (automatic Let's Encrypt TLS — simplest):
+
+```
+phish.yourlab.example {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+**2b. nginx** (with certbot for TLS):
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name phish.yourlab.example;
+
+    ssl_certificate     /etc/letsencrypt/live/phish.yourlab.example/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/phish.yourlab.example/privkey.pem;
+
+    location / {
+        proxy_pass         http://127.0.0.1:8080;
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Real-IP $remote_addr;
+        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+Remember to add `phish.yourlab.example` to `config/authorized_domains.json`, and
+only stand this up within your authorized scope and engagement window.
+
 ## Running the tests
 
 ```bash

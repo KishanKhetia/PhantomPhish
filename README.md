@@ -83,6 +83,7 @@ Metrics roll up into open / click / submit rates per campaign and per recipient.
 
 ```
 phantom.py              CLI entry point
+wsgi.py                 WSGI entry point for gunicorn/uWSGI (keeps the auth gate)
 campaign_manager.py     Campaign / recipient / event persistence (SQLite)
 core/
   engine.py             Orchestration + config + retention cleanup
