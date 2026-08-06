@@ -26,9 +26,9 @@ send email.
 Your recipient list drives the names automatically. Add people with a full name:
 
 ```
-# recipients.txt  (format: email,Full Name)
+# recipients.txt  (email  |  email,Full Name  |  email,First,Last)
 kishan.khetia@corp.com,Kishan Khetia
-sam.taylor@corp.com,Sam Taylor
+sam.taylor@corp.com,Sam,Taylor
 ```
 ```bash
 python phantom.py campaign add-recipients --campaign c_XXXX --file recipients.txt

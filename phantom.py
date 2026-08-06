@@ -17,18 +17,29 @@ DEFAULT_RECIPIENTS_FILE = "recipients.sample.txt"
 
 
 def _parse_recipient_file(path):
-    """Parse a recipients file. One per line: 'email' or 'email,Full Name'."""
+    """Parse a recipients file. One recipient per line, in any of these forms:
+
+        email
+        email,Full Name
+        email,First,Last        <- first + last name in separate columns
+
+    Returns (email, name) tuples with name assembled as "First Last".
+    """
     recipients = []
     with open(path, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
-            if "," in line:
-                email, name = line.split(",", 1)
-                recipients.append((email.strip(), name.strip()))
+            parts = [p.strip() for p in line.split(",")]
+            email = parts[0]
+            if len(parts) >= 3:
+                name = f"{parts[1]} {parts[2]}".strip()
+            elif len(parts) == 2:
+                name = parts[1]
             else:
-                recipients.append((line, ""))
+                name = ""
+            recipients.append((email, name))
     return recipients
 
 BANNER = r"""
