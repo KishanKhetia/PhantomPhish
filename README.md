@@ -102,6 +102,7 @@ templates/              Lure landing templates + _training debrief page
 lure_emails/            Lure email copy — plain-text .md + branded html/ (personalized)
 tools/build_templates.py    Regenerates the branded landing templates
 tools/build_lure_emails.py  Regenerates the branded HTML lure emails
+tools/send_lures.py         Opt-in mail-merge sender (dry-run default, env creds)
 config/                 config.yaml, authorized_domains.json, allowed_ips.txt
 docs/                   ETHICS.md, SETUP.md, TEMPLATES.md
 tests/                  pytest suite

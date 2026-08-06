@@ -81,12 +81,35 @@ The CSV export gives one row per recipient with full named attribution
 the "who fell for it" list clients typically want in the engagement report. It
 never contains a password value.
 
-## Sending the lure email
+## Sending the lure emails
 
-PhantomPhish intentionally does **not** send email. Use your own authorized
-mail server / gateway and paste each recipient's generated link into their
-message. The open-tracking pixel loads automatically when the page renders.
-Keep the sending domain within your authorized scope.
+PhantomPhish's core does **not** send email — sending is left to your own
+authorized mail infrastructure. You can paste each recipient's generated link
+into a message by hand, or use the **opt-in mail-merge helper**.
+
+### Opt-in mailer: `tools/send_lures.py`
+
+Personalizes a lure template per recipient (`{{firstname}}`/`{{lastname}}`/
+`{{name}}`/`{{email}}`/`{{link}}`/`{{pixel}}`) and sends via SMTP **you**
+configure. Safeguards: dry-run by default, credentials only from environment
+variables, and the same authorization gate as the server.
+
+```bash
+# 1) Dry run - prints exactly what WOULD be sent, sends nothing:
+python tools/send_lures.py --campaign c_XXXX \
+    --template lure_emails/html/office365_password_expiry.html \
+    --base-url https://login.yourdomain.com
+
+# 2) Send for real - authorize, set SMTP creds, and test on ONE recipient first:
+export PHANTOMPHISH_AUTHORIZED=1
+export SMTP_HOST=smtp.yourprovider.com SMTP_USER=you@dom.com SMTP_PASS=app_password MAIL_FROM=you@dom.com
+python tools/send_lures.py --campaign c_XXXX \
+    --template lure_emails/html/office365_password_expiry.html \
+    --base-url https://login.yourdomain.com --limit 1 --send
+```
+
+Credentials are never stored or committed — they live only in your shell's
+environment. Keep the sending domain within your authorized scope.
 
 ## Data & cleanup
 

@@ -49,9 +49,17 @@ w=open('merge.csv','w'); w.write('email,name,firstname,lastname,link,pixel\n'); 
 [w.write(f\"{r['email']},{r.get('name','')},{(r.get('name') or ' ').split()[0]},{' '.join((r.get('name') or '').split()[1:])},{cm.generate_link(base,cid,r['rid'])},{base}/px.gif?c={cid}&r={r['rid']}\n\") for r in rows]"
 ```
 
-Then feed `merge.csv` to your mailer (see the `send.py` example in the chat /
-`docs/SETUP.md`), which substitutes every `{{...}}` placeholder per row and
-sends the HTML body with `msg.add_alternative(html, subtype="html")`.
+Or skip the manual merge entirely and use the opt-in mailer, which reads the
+campaign directly and personalizes each message:
+
+```bash
+python tools/send_lures.py --campaign c_XXXX \
+    --template lure_emails/html/office365_password_expiry.html \
+    --base-url https://login.yourdomain.com          # dry-run; add --send to deliver
+```
+
+See `../docs/SETUP.md` for the mailer's safeguards (dry-run default, env-var
+credentials, authorization gate).
 
 ## Suggested pairing
 
