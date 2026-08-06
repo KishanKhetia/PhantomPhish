@@ -1,0 +1,34 @@
+<!-- Subject: You have 3 messages held in quarantine -->
+<!--
+  PhantomPhish HTML lure - authorized security-awareness simulation only.
+  Placeholders (substitute per recipient before sending):
+    {{firstname}} {{lastname}} {{name}} {{email}} {{link}} {{pixel}}
+-->
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0; padding:0; background:#f4f4f4">
+<table cellpadding="0" cellspacing="0" role="presentation" width="100%" style="background:#f4f4f4">
+<tbody><tr><td align="center" style="padding:24px 12px">
+  <table cellpadding="0" cellspacing="0" role="presentation" width="600" style="max-width:600px; width:100%; background:#ffffff; border:1px solid #e3e3e3; font-family:Arial,Helvetica,sans-serif; color:#222222">
+  <tbody>
+    <tr><td style="background:#ffffff; padding:16px 24px; border-bottom:1px solid #eeeeee"><table cellpadding="0" cellspacing="0" role="presentation" style="display:inline-block"><tbody><tr><td style="padding-right:8px; line-height:0"><table cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse"><tbody><tr><td height="9" width="9" style="background:#f25022; font-size:0; line-height:0">&nbsp;</td><td width="2" style="font-size:0; line-height:0">&nbsp;</td><td height="9" width="9" style="background:#7fba00; font-size:0; line-height:0">&nbsp;</td></tr><tr><td colspan="3" height="2" style="font-size:0; line-height:0">&nbsp;</td></tr><tr><td height="9" width="9" style="background:#00a4ef; font-size:0; line-height:0">&nbsp;</td><td width="2" style="font-size:0; line-height:0">&nbsp;</td><td height="9" width="9" style="background:#ffb900; font-size:0; line-height:0">&nbsp;</td></tr></tbody></table></td><td style="font-size:16px; font-weight:bold; color:#5e5e5e">Outlook</td></tr></tbody></table></td></tr>
+    <tr><td style="padding:26px 24px; font-size:15px; line-height:1.55; color:#222222">
+      <p style="margin:0 0 16px">Hello {{firstname}},</p>
+      <p style="margin:0 0 16px">Our email security filter has quarantined 3 messages addressed to you that may be legitimate. These messages will be permanently deleted in 24 hours unless you review and release them.</p><p style="margin:0 0 16px">If you believe these were held in error, please release the ones you recognise.</p>
+      <p style="margin:24px 0">
+        <a href="{{link}}" style="background:#0078d4; color:#ffffff; text-decoration:none; padding:11px 22px; border-radius:3px; display:inline-block; font-size:15px">Review messages</a>
+      </p>
+      <p style="margin:18px 0 0">Regards<br>Email Protection Service</p>
+    </td></tr>
+    <tr><td style="padding:16px 24px; border-top:1px solid #eeeeee; font-size:12px; line-height:1.5; color:#888888">
+      Microsoft Corporation, One Microsoft Way, Redmond, WA 98052<br>This message was sent to {{email}}. Please do not reply to this email.
+    </td></tr>
+  </tbody>
+  </table>
+</td></tr></tbody></table>
+<img alt="" src="{{pixel}}" width="1" height="1" style="display:none">
+</body>
+</html>

@@ -99,8 +99,9 @@ core/
   evasion.py            Neutralised no-op (evasion intentionally unsupported)
 modules/                Third-party integration stubs (AiTM tools NOT integrated)
 templates/              Lure landing templates + _training debrief page
-lure_emails/            Ready-to-send lure email copy ({{name}}/{{link}} placeholders)
-tools/build_templates.py  Regenerates the branded templates
+lure_emails/            Lure email copy — plain-text .md + branded html/ (personalized)
+tools/build_templates.py    Regenerates the branded landing templates
+tools/build_lure_emails.py  Regenerates the branded HTML lure emails
 config/                 config.yaml, authorized_domains.json, allowed_ips.txt
 docs/                   ETHICS.md, SETUP.md, TEMPLATES.md
 tests/                  pytest suite

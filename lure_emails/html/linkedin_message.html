@@ -1,0 +1,34 @@
+<!-- Subject: You have a new message waiting -->
+<!--
+  PhantomPhish HTML lure - authorized security-awareness simulation only.
+  Placeholders (substitute per recipient before sending):
+    {{firstname}} {{lastname}} {{name}} {{email}} {{link}} {{pixel}}
+-->
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0; padding:0; background:#f4f4f4">
+<table cellpadding="0" cellspacing="0" role="presentation" width="100%" style="background:#f4f4f4">
+<tbody><tr><td align="center" style="padding:24px 12px">
+  <table cellpadding="0" cellspacing="0" role="presentation" width="600" style="max-width:600px; width:100%; background:#ffffff; border:1px solid #e3e3e3; font-family:Arial,Helvetica,sans-serif; color:#222222">
+  <tbody>
+    <tr><td style="background:#ffffff; padding:16px 24px; border-bottom:1px solid #eeeeee"><span style="font-size:18px; font-weight:bold; font-family:Arial,Helvetica,sans-serif"><span style="color:#0a66c2">Linked</span><span style="background:#0a66c2; color:#fff; padding:0 4px; border-radius:3px">in</span></span></td></tr>
+    <tr><td style="padding:26px 24px; font-size:15px; line-height:1.55; color:#222222">
+      <p style="margin:0 0 16px">Hello {{firstname}},</p>
+      <p style="margin:0 0 16px">Someone has sent you a message and is waiting for your reply. Sign in to read the full message and respond.</p><p style="margin:0 0 16px; padding:12px 16px; background:#f3f6f8; border-radius:6px; color:#555">"Hi - I came across your profile and wanted to discuss an opportunity that might be a good fit. Let me know if you're open to a quick chat."</p>
+      <p style="margin:24px 0">
+        <a href="{{link}}" style="background:#0a66c2; color:#ffffff; text-decoration:none; padding:11px 22px; border-radius:3px; display:inline-block; font-size:15px">Read message</a>
+      </p>
+      <p style="margin:18px 0 0">Regards,<br>The Notifications Team</p>
+    </td></tr>
+    <tr><td style="padding:16px 24px; border-top:1px solid #eeeeee; font-size:12px; line-height:1.5; color:#888888">
+      LinkedIn Corporation, 1000 W Maude Ave, Sunnyvale, CA 94085<br>This message was sent to {{email}}. Please do not reply to this email.
+    </td></tr>
+  </tbody>
+  </table>
+</td></tr></tbody></table>
+<img alt="" src="{{pixel}}" width="1" height="1" style="display:none">
+</body>
+</html>

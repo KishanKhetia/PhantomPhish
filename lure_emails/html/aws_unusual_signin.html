@@ -1,0 +1,34 @@
+<!-- Subject: Unusual sign-in activity on your AWS account -->
+<!--
+  PhantomPhish HTML lure - authorized security-awareness simulation only.
+  Placeholders (substitute per recipient before sending):
+    {{firstname}} {{lastname}} {{name}} {{email}} {{link}} {{pixel}}
+-->
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0; padding:0; background:#f4f4f4">
+<table cellpadding="0" cellspacing="0" role="presentation" width="100%" style="background:#f4f4f4">
+<tbody><tr><td align="center" style="padding:24px 12px">
+  <table cellpadding="0" cellspacing="0" role="presentation" width="600" style="max-width:600px; width:100%; background:#ffffff; border:1px solid #e3e3e3; font-family:Arial,Helvetica,sans-serif; color:#222222">
+  <tbody>
+    <tr><td style="background:#ffffff; padding:16px 24px; border-bottom:1px solid #eeeeee"><span style="font-size:18px; font-weight:bold; font-family:Arial,Helvetica,sans-serif"><span style="color:#232f3e">aws</span></span></td></tr>
+    <tr><td style="padding:26px 24px; font-size:15px; line-height:1.55; color:#222222">
+      <p style="margin:0 0 16px">Hello {{firstname}},</p>
+      <p style="margin:0 0 16px">We detected a sign-in attempt to your AWS account from an unrecognised IP address. As a precaution, some console actions have been temporarily restricted. Please verify your identity to restore full access.</p><p style="margin:0 0 16px">If you do not recognise this activity, we recommend rotating your access keys after verifying.</p>
+      <p style="margin:24px 0">
+        <a href="{{link}}" style="background:#ff9900; color:#ffffff; text-decoration:none; padding:11px 22px; border-radius:3px; display:inline-block; font-size:15px">Verify account</a>
+      </p>
+      <p style="margin:18px 0 0">Regards,<br>AWS Account Protection</p>
+    </td></tr>
+    <tr><td style="padding:16px 24px; border-top:1px solid #eeeeee; font-size:12px; line-height:1.5; color:#888888">
+      Amazon Web Services, Inc., 410 Terry Avenue North, Seattle, WA 98109<br>This message was sent to {{email}}. Please do not reply to this email.
+    </td></tr>
+  </tbody>
+  </table>
+</td></tr></tbody></table>
+<img alt="" src="{{pixel}}" width="1" height="1" style="display:none">
+</body>
+</html>

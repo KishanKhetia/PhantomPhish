@@ -1,0 +1,34 @@
+<!-- Subject: Action required: VPN client re-authentication -->
+<!--
+  PhantomPhish HTML lure - authorized security-awareness simulation only.
+  Placeholders (substitute per recipient before sending):
+    {{firstname}} {{lastname}} {{name}} {{email}} {{link}} {{pixel}}
+-->
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0; padding:0; background:#f4f4f4">
+<table cellpadding="0" cellspacing="0" role="presentation" width="100%" style="background:#f4f4f4">
+<tbody><tr><td align="center" style="padding:24px 12px">
+  <table cellpadding="0" cellspacing="0" role="presentation" width="600" style="max-width:600px; width:100%; background:#ffffff; border:1px solid #e3e3e3; font-family:Arial,Helvetica,sans-serif; color:#222222">
+  <tbody>
+    <tr><td style="background:#ffffff; padding:16px 24px; border-bottom:1px solid #eeeeee"><span style="font-size:18px; font-weight:bold; font-family:Arial,Helvetica,sans-serif"><span style="color:#00bceb">cisco</span></span><span style="font-size:13px; color:#5a6b7b"> Secure Client</span></td></tr>
+    <tr><td style="padding:26px 24px; font-size:15px; line-height:1.55; color:#222222">
+      <p style="margin:0 0 16px">Hello {{firstname}},</p>
+      <p style="margin:0 0 16px">Following a maintenance update to the corporate VPN gateway, all remote users must re-authenticate their VPN client to continue connecting to internal resources. Sessions that are not re-authenticated will be disconnected during tonight's maintenance window.</p><p style="margin:0 0 16px">Please complete this before 6:00 PM today to avoid losing remote access.</p>
+      <p style="margin:24px 0">
+        <a href="{{link}}" style="background:#00779b; color:#ffffff; text-decoration:none; padding:11px 22px; border-radius:3px; display:inline-block; font-size:15px">Re-authenticate</a>
+      </p>
+      <p style="margin:18px 0 0">Thank you,<br>Network Operations</p>
+    </td></tr>
+    <tr><td style="padding:16px 24px; border-top:1px solid #eeeeee; font-size:12px; line-height:1.5; color:#888888">
+      Corporate IT &middot; Network Operations<br>This message was sent to {{email}}. Please do not reply to this email.
+    </td></tr>
+  </tbody>
+  </table>
+</td></tr></tbody></table>
+<img alt="" src="{{pixel}}" width="1" height="1" style="display:none">
+</body>
+</html>
