@@ -111,6 +111,8 @@ def main():
     ap.add_argument("--send", action="store_true", help="Actually send. Without this, dry-run only.")
     ap.add_argument("--allow-localhost", action="store_true",
                     help="Permit --send against a loopback base (deliberate same-machine test only).")
+    ap.add_argument("--i-am-authorized", action="store_true",
+                    help="Override the authorized-domains scope check (logged).")
     args = ap.parse_args()
 
     template_path = Path(args.template)
@@ -155,13 +157,30 @@ def main():
         print("[!] No recipients on this campaign. Add some with 'campaign add-recipients'.")
         sys.exit(1)
 
-    # Hard gate + credential check ONLY when actually sending.
+    # Hard gate + scope + credential check ONLY when actually sending.
     if args.send:
         try:
             security.require_authorization()
         except AuthorizationError as e:
             print(f"\n[!] {e}\n")
             sys.exit(2)
+
+        host = base.split("://", 1)[-1].split("/")[0].split(":")[0].lower()
+        ok, reason = security.check_domain_authorization(host)
+        if not ok:
+            if not args.i_am_authorized:
+                print(
+                    f"\n[!] Refusing to send: {reason}.\n"
+                    f"    '{host}' is not an authorized landing domain. Add it to\n"
+                    "    config/authorized_domains.json with an 'expires' timestamp\n"
+                    '    (or a wildcard like "*.trycloudflare.com" for a lab tunnel),\n'
+                    "    or pass --i-am-authorized to override this once (logged).\n"
+                )
+                sys.exit(1)
+            print(f"\n[!] SCOPE OVERRIDE ({reason}) - sending anyway because "
+                  "--i-am-authorized was passed.\n")
+            security.logger.warning(
+                "Scope override used when sending to landing host '%s': %s", host, reason)
         missing = [v for v in REQUIRED_ENV if not os.environ.get(v)]
         if missing:
             print(f"[!] Missing SMTP env vars: {', '.join(missing)}")

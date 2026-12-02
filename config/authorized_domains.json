@@ -1,5 +1,5 @@
 {
-    "_comment": "Domains authorized to host simulations. loopback (localhost/127.0.0.1) is always allowed. Add each engagement's landing domain here with written authorization details. 'expires' is a Unix timestamp after which authorization is treated as revoked.",
+    "_comment": "Domains authorized to host simulations. ENFORCED: 'campaign links', 'quickstart' and 'send_lures --send' refuse a landing domain that is not listed here or whose 'expires' has passed (override with --i-am-authorized, which is logged). loopback (localhost/127.0.0.1) is always allowed. A wildcard key like '*.trycloudflare.com' authorizes any subdomain (handy for ephemeral lab tunnels). 'expires' is a Unix timestamp after which authorization is treated as revoked.",
     "example.com": {
         "authorized_by": "Security Team",
         "expires": 1798761600,

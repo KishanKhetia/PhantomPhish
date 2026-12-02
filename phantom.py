@@ -16,6 +16,39 @@ from core.security import AuthorizationError
 DEFAULT_RECIPIENTS_FILE = "recipients.sample.txt"
 
 
+def _base_host(base):
+    """Extract just the hostname from a base URL or host:port string."""
+    b = (base or "").strip()
+    if "://" in b:
+        b = b.split("://", 1)[1]
+    return b.split("/")[0].split(":")[0].lower()
+
+
+def _enforce_scope(engine, base, override):
+    """Block work against a landing domain that isn't authorized (or has
+    expired), unless the operator explicitly overrides. Loopback is exempt."""
+    host = _base_host(base)
+    ok, reason = engine.security.check_domain_authorization(host)
+    if ok:
+        return
+    if override:
+        print(f"\n  !! SCOPE OVERRIDE ({reason}) - proceeding because "
+              "--i-am-authorized was passed.\n")
+        engine.security.logger.warning(
+            "Scope override used for landing host '%s': %s", host, reason)
+        return
+    print(
+        f"\n[!] Refusing: {reason}.\n"
+        f"    '{host}' is not an authorized landing domain for this engagement.\n"
+        "    Add it to config/authorized_domains.json with an 'expires' timestamp:\n"
+        f'      "{host}": {{"authorized_by": "...", "expires": <unix_ts>,\n'
+        '                   "purpose": "...", "contact": "..."}\n'
+        '    (or a wildcard like "*.trycloudflare.com" for an ephemeral lab tunnel),\n'
+        "    or pass --i-am-authorized to override this once (the override is logged).\n"
+    )
+    sys.exit(1)
+
+
 def _is_loopback_base(base):
     """True if a link base points at the local machine. Such a link is dead
     the moment it lands in a recipient's inbox (it resolves to *their* machine),
@@ -157,6 +190,7 @@ def cmd_campaign_quickstart(engine, args):
         sys.exit(1)
 
     base = args.base_url
+    _enforce_scope(engine, base, getattr(args, "i_am_authorized", False))
     _warn_if_loopback(base)
     cid = engine.campaigns.create_campaign(args.name, template, base)
     engine.campaigns.add_recipients_bulk(cid, recipients)
@@ -187,6 +221,7 @@ def cmd_campaign_links(engine, args):
     if not recipients:
         print("No recipients. Add some first with 'campaign add-recipients'.")
         return
+    _enforce_scope(engine, base, getattr(args, "i_am_authorized", False))
     _warn_if_loopback(base)
     print(f"Per-recipient lure links for {args.campaign} ({campaign['name']}):\n")
     for rec in recipients:
@@ -244,6 +279,8 @@ def build_parser():
     cl = csub.add_parser("links", help="Generate per-recipient lure links")
     cl.add_argument("--campaign", required=True)
     cl.add_argument("--base-url", default=None)
+    cl.add_argument("--i-am-authorized", action="store_true",
+                    help="Override the authorized-domains scope check (logged).")
 
     qs = csub.add_parser(
         "quickstart",
@@ -254,6 +291,8 @@ def build_parser():
     qs.add_argument("--emails", help="Comma-separated emails (optional)")
     qs.add_argument("--file", help=f"Recipients file (optional; defaults to {DEFAULT_RECIPIENTS_FILE})")
     qs.add_argument("--base-url", default="localhost:8080")
+    qs.add_argument("--i-am-authorized", action="store_true",
+                    help="Override the authorized-domains scope check (logged).")
 
     r = sub.add_parser("report", help="Show a campaign report")
     r.add_argument("--campaign", required=True)

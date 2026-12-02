@@ -25,6 +25,11 @@ defensible:
   redirected to a built-in training/debrief page.
 - **Hard authorization gate.** The server refuses to start unless you have
   acknowledged authorization.
+- **Enforced engagement scope.** Generating links or sending lures against a
+  landing domain that isn't in [`config/authorized_domains.json`](config/authorized_domains.json)
+  (or whose authorization has expired) is refused, unless you explicitly
+  override with `--i-am-authorized` (which is logged). Loopback is always
+  allowed for local testing.
 - **Clearly marked traffic.** Every page carries an `X-PhantomPhish-Simulation`
   header and an HTML source comment identifying it as a simulation.
 - **No evasion, no MFA-bypass.** Detection-evasion and adversary-in-the-middle

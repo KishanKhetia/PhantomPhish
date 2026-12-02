@@ -156,20 +156,40 @@ class SecurityManager:
 
     def is_domain_authorized(self, domain, path="config/authorized_domains.json"):
         """True if `domain` is explicitly authorized and not expired."""
+        ok, _ = self.check_domain_authorization(domain, path)
+        return ok
+
+    def check_domain_authorization(self, domain, path="config/authorized_domains.json"):
+        """Return (authorized: bool, reason: str) for a landing domain.
+
+        A domain is authorized if it is loopback, listed explicitly, or matched
+        by a wildcard entry like "*.trycloudflare.com" - and, if the entry has an
+        'expires' timestamp, that time has not passed.
+        """
         if not domain:
-            return False
+            return False, "no landing domain given"
         domain = domain.split(":")[0].lower().strip()
         # Loopback is always allowed for local testing.
         if domain in {"localhost", "127.0.0.1", "0.0.0.0", "::1"}:
-            return True
-        entry = self.load_authorized_domains(path).get(domain)
-        if not entry:
-            return False
+            return True, "loopback (always allowed)"
+
+        domains = self.load_authorized_domains(path)
+        entry = domains.get(domain)
+        if not isinstance(entry, dict):
+            # Wildcard entries: "*.example.com" authorizes any subdomain.
+            for key, val in domains.items():
+                if (key.startswith("*.") and isinstance(val, dict)
+                        and domain.endswith(key[1:])):
+                    entry = val
+                    break
+        if not isinstance(entry, dict):
+            return False, f"'{domain}' is not in the authorized-domains list"
+
         expires = entry.get("expires")
         if expires is not None and time.time() > float(expires):
             self.logger.warning("Authorization for %s has expired", domain)
-            return False
-        return True
+            return False, f"authorization for '{domain}' has expired"
+        return True, "authorized"
 
     # ------------------------------------------------------------------ #
     # Retention
