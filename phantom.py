@@ -16,6 +16,33 @@ from core.security import AuthorizationError
 DEFAULT_RECIPIENTS_FILE = "recipients.sample.txt"
 
 
+def _is_loopback_base(base):
+    """True if a link base points at the local machine. Such a link is dead
+    the moment it lands in a recipient's inbox (it resolves to *their* machine),
+    so we warn before generating email links against it."""
+    b = (base or "").lower()
+    for sep in ("://",):
+        if sep in b:
+            b = b.split(sep, 1)[1]
+    host = b.split("/")[0].split(":")[0]
+    return host in {"localhost", "127.0.0.1", "0.0.0.0", "::1", ""}
+
+
+def _warn_if_loopback(base):
+    if _is_loopback_base(base):
+        print(
+            "\n  !! WARNING: link base is '"
+            + str(base)
+            + "' (localhost/loopback).\n"
+            "     Links built against it point at the RECIPIENT's own machine and\n"
+            "     will open a blank page in their inbox. For a real test, pass the\n"
+            "     public URL recipients can reach, e.g.:\n"
+            "       --base-url https://your-tunnel.trycloudflare.com\n"
+        )
+        return True
+    return False
+
+
 def _parse_recipient_file(path):
     """Parse a recipients file. One recipient per line, in any of these forms:
 
@@ -130,6 +157,7 @@ def cmd_campaign_quickstart(engine, args):
         sys.exit(1)
 
     base = args.base_url
+    _warn_if_loopback(base)
     cid = engine.campaigns.create_campaign(args.name, template, base)
     engine.campaigns.add_recipients_bulk(cid, recipients)
 
@@ -159,6 +187,7 @@ def cmd_campaign_links(engine, args):
     if not recipients:
         print("No recipients. Add some first with 'campaign add-recipients'.")
         return
+    _warn_if_loopback(base)
     print(f"Per-recipient lure links for {args.campaign} ({campaign['name']}):\n")
     for rec in recipients:
         link = engine.campaigns.generate_link(base, args.campaign, rec["rid"])

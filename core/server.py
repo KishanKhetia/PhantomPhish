@@ -16,6 +16,7 @@ import logging
 from pathlib import Path
 
 from flask import Flask, Response, redirect, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from campaign_manager import CampaignManager
 from core.security import SecurityManager
@@ -30,6 +31,13 @@ _PIXEL = base64.b64decode(
 class PhantomServer:
     def __init__(self, port=8080, host="127.0.0.1", config=None, campaign_manager=None):
         self.app = Flask(__name__)
+        # Behind cloudflared / nginx / Caddy the app sees every request as
+        # coming from 127.0.0.1. Trust one hop of forwarded headers so Flask
+        # builds URLs with the real external host/scheme. Deploy the app bound
+        # to loopback behind the proxy so these headers can't be spoofed.
+        self.app.wsgi_app = ProxyFix(
+            self.app.wsgi_app, x_for=1, x_proto=1, x_host=1
+        )
         self.port = port
         self.host = host
         self.config = config or {}
@@ -47,6 +55,21 @@ class PhantomServer:
     # ------------------------------------------------------------------ #
     def _context(self):
         return request.args.get("c", ""), request.args.get("r", "")
+
+    def _client_ip(self):
+        """Best-effort real client IP behind a tunnel / reverse proxy.
+
+        Prefers Cloudflare's CF-Connecting-IP (set by cloudflared), then the
+        first entry of X-Forwarded-For, then the socket peer. Without this,
+        every recorded IP behind a tunnel is just 127.0.0.1.
+        """
+        cf = request.headers.get("CF-Connecting-IP")
+        if cf:
+            return cf.strip()
+        xff = request.headers.get("X-Forwarded-For")
+        if xff:
+            return xff.split(",")[0].strip()
+        return request.remote_addr
 
     def _tracker_html(self, campaign_id, rid):
         return (
@@ -75,7 +98,7 @@ class PhantomServer:
             if campaign_id and rid:
                 self.campaigns.record_event(
                     campaign_id, rid, "open",
-                    ip=request.remote_addr,
+                    ip=self._client_ip(),
                     user_agent=request.headers.get("User-Agent", ""),
                 )
             return Response(_PIXEL, mimetype="image/gif")
@@ -99,7 +122,7 @@ class PhantomServer:
             }
             self.campaigns.record_event(
                 campaign_id, rid, "submit",
-                ip=request.remote_addr,
+                ip=self._client_ip(),
                 user_agent=request.headers.get("User-Agent", ""),
                 detail=detail,
             )
@@ -119,8 +142,10 @@ class PhantomServer:
         @app.route("/")
         def index():
             # Only expose the template index on loopback to avoid tipping off
-            # recipients who guess the root URL.
-            if request.remote_addr not in {"127.0.0.1", "::1"}:
+            # recipients who guess the root URL. Use the real client IP so this
+            # guard is not defeated when the app runs behind a tunnel/proxy
+            # (where request.remote_addr is always 127.0.0.1).
+            if self._client_ip() not in {"127.0.0.1", "::1"}:
                 return redirect(self.training_url)
             links = "".join(
                 f'<li><a href="/{t}">/{t}</a></li>'
@@ -144,7 +169,7 @@ class PhantomServer:
             if campaign_id and rid:
                 self.campaigns.record_event(
                     campaign_id, rid, "click",
-                    ip=request.remote_addr,
+                    ip=self._client_ip(),
                     user_agent=request.headers.get("User-Agent", ""),
                 )
             return html

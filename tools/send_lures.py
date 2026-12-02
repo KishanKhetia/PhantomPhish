@@ -109,6 +109,8 @@ def main():
     ap.add_argument("--base-url", default=None, help="Landing base URL; defaults to the campaign's landing_domain")
     ap.add_argument("--limit", type=int, default=None, help="Only process the first N recipients (test safely)")
     ap.add_argument("--send", action="store_true", help="Actually send. Without this, dry-run only.")
+    ap.add_argument("--allow-localhost", action="store_true",
+                    help="Permit --send against a loopback base (deliberate same-machine test only).")
     args = ap.parse_args()
 
     template_path = Path(args.template)
@@ -129,6 +131,22 @@ def main():
     if not base.startswith("http"):
         base = "http://" + base
     base = base.rstrip("/")
+
+    # A loopback base means every link points at the RECIPIENT's own machine
+    # and opens a blank page. Never let that get delivered by accident.
+    base_host = base.split("://", 1)[-1].split("/")[0].split(":")[0].lower()
+    is_loopback = base_host in {"localhost", "127.0.0.1", "0.0.0.0", "::1", ""}
+    if is_loopback:
+        print(
+            f"\n[!] Link base is '{base}' (localhost/loopback). Links built against\n"
+            "    it point at each recipient's OWN machine and open a blank page.\n"
+            "    Pass the public URL recipients can reach, e.g.:\n"
+            "      --base-url https://your-tunnel.trycloudflare.com\n"
+        )
+        if args.send and not args.allow_localhost:
+            print("[!] Refusing to --send dead localhost links. "
+                  "Use --allow-localhost only for a deliberate same-machine test.\n")
+            sys.exit(1)
 
     recipients = campaigns.list_recipients(args.campaign)
     if args.limit is not None:
