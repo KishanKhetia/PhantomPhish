@@ -73,6 +73,106 @@ python phantom.py report --campaign c_XXXX
 python phantom.py dashboard        # optional read-only web dashboard (loopback)
 ```
 
+## Command cheat-sheet
+
+Full workflow as run from a Kali/Parrot box, using three terminals (server,
+tunnel, working). Replace `c_XXXX` with your campaign id and
+`https://YOUR-TUNNEL.trycloudflare.com` with your public URL.
+
+**One-time setup**
+```bash
+git clone https://github.com/KishanKhetia/PhantomPhish.git
+cd PhantomPhish
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+**In every new terminal**
+```bash
+cd PhantomPhish
+source venv/bin/activate
+export PHANTOMPHISH_AUTHORIZED=1
+```
+
+**Terminal 1 — delivery server** (leave running)
+```bash
+python phantom.py serve --host 0.0.0.0 --port 8080
+```
+
+**Terminal 2 — public tunnel** (copy the https URL it prints)
+```bash
+cloudflared tunnel --url http://localhost:8080
+```
+
+**Terminal 3 — do the work**
+```bash
+# Authorize the tunnel host once (scope check blocks unlisted domains).
+# For a lab, a wildcard covers every ephemeral trycloudflare host:
+python -c "import json,time;p='config/authorized_domains.json';d=json.load(open(p));d['*.trycloudflare.com']={'authorized_by':'lab','expires':int(time.time())+86400,'purpose':'test tunnel'};json.dump(d,open(p,'w'),indent=2)"
+
+python phantom.py list-templates                       # see available lures
+
+# Create a campaign (prints an id like c_ab12Cd)
+python phantom.py campaign create --name "Q3 Finance Test" --template email/Outlook
+
+# Add recipients — inline...
+python phantom.py campaign add-recipients --campaign c_XXXX --emails alice@corp.com,bob@corp.com
+# ...or from a file (email | email,Full Name | email,First,Last per line)
+python phantom.py campaign add-recipients --campaign c_XXXX --file recipients.txt
+
+# Generate each recipient's tracking link (use the TUNNEL url, not localhost)
+python phantom.py campaign links --campaign c_XXXX --base-url https://YOUR-TUNNEL.trycloudflare.com
+
+python phantom.py campaign list                        # list all campaigns
+```
+
+**Sending the lure emails (opt-in mail-merge helper)**
+```bash
+# Dry run first — prints what WOULD be sent, sends nothing:
+python tools/send_lures.py --campaign c_XXXX \
+    --template lure_emails/html/office365_password_expiry.html \
+    --base-url https://YOUR-TUNNEL.trycloudflare.com
+
+# Send for real — set SMTP creds in the env, then test on ONE recipient:
+export SMTP_HOST=smtp.yourprovider.com SMTP_USER=you@dom.com SMTP_PASS=app_password MAIL_FROM=you@dom.com
+python tools/send_lures.py --campaign c_XXXX \
+    --template lure_emails/html/office365_password_expiry.html \
+    --base-url https://YOUR-TUNNEL.trycloudflare.com --limit 1 --send
+# drop --limit 1 to send to everyone once the single test looks right
+```
+
+**Watch results**
+```bash
+python phantom.py report --campaign c_XXXX                       # readable summary
+python phantom.py report --campaign c_XXXX --json                # machine-readable
+python phantom.py report --campaign c_XXXX --csv --out acme.csv  # client deliverable
+python phantom.py dashboard                                      # read-only web view (loopback)
+```
+
+**Shortcut — quickstart (create + load recipients + print links in one shot)**
+```bash
+python phantom.py campaign quickstart \
+    --name "Q3 Finance Test" --template email/Outlook \
+    --file recipients.txt \
+    --base-url https://YOUR-TUNNEL.trycloudflare.com
+```
+
+**Real-engagement serving** (instead of Terminal 1's dev server)
+```bash
+pip install gunicorn
+gunicorn --workers 2 --bind 0.0.0.0:8080 wsgi:application
+```
+
+**Useful flags**
+
+| Flag | Where | What it does |
+|------|-------|--------------|
+| `--i-am-authorized` | `links`, `quickstart`, `send_lures` | Override the authorized-domains scope check for a one-off (logged). |
+| `--allow-localhost` | `send_lures` | Permit `--send` against a loopback base (deliberate same-machine test only). |
+| `--limit N` | `send_lures` | Only process the first N recipients — test safely. |
+| `--host 0.0.0.0` | `serve` | Bind to all interfaces so other machines can reach it (real exercise). |
+
 ## How tracking works
 
 Each recipient gets an opaque token (`rid`) embedded in their link:
