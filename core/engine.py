@@ -20,7 +20,10 @@ from core.template_manager import TemplateManager
 DEFAULT_CONFIG = {
     "general": {
         "debug": False,
-        "data_retention_hours": 24,
+        # 30 days: long enough to outlast a multi-week engagement. Lower it only
+        # if you have a reason to purge sooner; too-short a window silently
+        # deletes results mid-engagement.
+        "data_retention_hours": 720,
         "default_port": 8080,
         "bind_host": "127.0.0.1",
     },
@@ -43,7 +46,10 @@ class PhantomEngine:
         self.campaigns = CampaignManager(security_manager=self.security)
         self.templates = TemplateManager()
         self.reports = ReportBuilder(self.campaigns)
-        self.start_cleanup_scheduler()
+        self._cleanup_lock_fd = None
+        # Note: the cleanup scheduler is NOT started here. Read-only CLI commands
+        # (report, list, links) don't need a purge thread. It is started only by
+        # the serving process (start_server / wsgi.py).
 
     # ------------------------------------------------------------------ #
     # Config & logging
@@ -86,11 +92,38 @@ class PhantomEngine:
     def start_cleanup_scheduler(self):
         if not self.config["security"].get("auto_cleanup", True):
             return
+        if not self._acquire_cleanup_lock():
+            # Another process (e.g. a sibling gunicorn worker) already owns the
+            # purge loop, so this one stays out of its way.
+            self.logger.info("Cleanup scheduler already running elsewhere; skipping")
+            return
         thread = threading.Thread(
             target=self._cleanup_loop, daemon=True, name="CleanupScheduler"
         )
         thread.start()
         self.logger.info("Automatic retention cleanup scheduler started")
+
+    def _acquire_cleanup_lock(self):
+        """Best-effort single-flight lock so only ONE process runs the purge
+        loop, even under multiple gunicorn workers. The fd is held for the life
+        of the process. On platforms without fcntl (Windows dev server, which is
+        single-process anyway) we just proceed."""
+        try:
+            Path("outputs").mkdir(exist_ok=True)
+            self._cleanup_lock_fd = open("outputs/.cleanup.lock", "w")
+            try:
+                import fcntl
+            except ImportError:
+                return True
+            try:
+                fcntl.flock(self._cleanup_lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return True
+            except OSError:
+                self._cleanup_lock_fd.close()
+                self._cleanup_lock_fd = None
+                return False
+        except Exception:  # noqa: BLE001 - never let locking crash startup
+            return True
 
     def _cleanup_loop(self):
         while True:
@@ -111,6 +144,7 @@ class PhantomEngine:
     def start_server(self, port=None, host=None):
         port = port or self.config["general"].get("default_port", 8080)
         host = host or self.config["general"].get("bind_host", "127.0.0.1")
+        self.start_cleanup_scheduler()
         server = PhantomServer(
             port=port, host=host, config=self.config, campaign_manager=self.campaigns
         )

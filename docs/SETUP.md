@@ -30,7 +30,7 @@ On first run PhantomPhish will:
 |-----|---------|
 | `general.bind_host` | Interface the server binds to. Defaults to `127.0.0.1`; set to `0.0.0.0` only for a real, authorized exercise. |
 | `general.default_port` | Default server port (8080). |
-| `general.data_retention_hours` | Captured events older than this are auto-purged (default 24). |
+| `general.data_retention_hours` | Captured events older than this are auto-purged (default 720 = 30 days). Keep it longer than your engagement window. |
 | `simulation.training_redirect` | Where a recipient lands after submitting. Defaults to the built-in `/training` page; can point to an external LMS module. |
 | `security.authorization_acknowledged` | **Must be `true`** (or `PHANTOMPHISH_AUTHORIZED=1`) or the server refuses to start. |
 | `security.auto_cleanup` | Enables the retention purge. |

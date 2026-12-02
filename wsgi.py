@@ -19,6 +19,10 @@ _engine = PhantomEngine()
 # Hard gate: raises AuthorizationError (worker fails to start) if not authorized.
 _engine.security.require_authorization()
 
+# Start retention cleanup here (it is no longer started on engine construction).
+# A single-flight lock means only one gunicorn worker actually runs the loop.
+_engine.start_cleanup_scheduler()
+
 _server = PhantomServer(config=_engine.config, campaign_manager=_engine.campaigns)
 
 # The WSGI callable gunicorn/uWSGI import ("wsgi:application").

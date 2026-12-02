@@ -35,8 +35,14 @@ class CampaignManager:
     # Schema
     # ------------------------------------------------------------------ #
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        # timeout: wait up to 30s for a competing writer instead of raising
+        # "database is locked" and dropping the event. WAL lets readers and a
+        # writer work concurrently, which matters under multiple gunicorn workers.
+        conn = sqlite3.connect(self.db_path, timeout=30)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=30000")
+        conn.execute("PRAGMA synchronous=NORMAL")
         return conn
 
     def init_db(self):
@@ -71,12 +77,17 @@ class CampaignManager:
                 timestamp    REAL,
                 ip_address   TEXT,
                 user_agent   TEXT,
-                detail       TEXT
+                detail       TEXT,
+                is_bot       INTEGER DEFAULT 0
             );
             CREATE INDEX IF NOT EXISTS idx_events_campaign ON events(campaign_id);
             CREATE INDEX IF NOT EXISTS idx_recipients_campaign ON recipients(campaign_id);
             """
         )
+        # Migrate databases created before is_bot existed.
+        cols = [r["name"] for r in cur.execute("PRAGMA table_info(events)").fetchall()]
+        if "is_bot" not in cols:
+            cur.execute("ALTER TABLE events ADD COLUMN is_bot INTEGER DEFAULT 0")
         conn.commit()
         conn.close()
 
@@ -169,11 +180,12 @@ class CampaignManager:
     # ------------------------------------------------------------------ #
     # Events
     # ------------------------------------------------------------------ #
-    def record_event(self, campaign_id, rid, event_type, ip="", user_agent="", detail=None):
+    def record_event(self, campaign_id, rid, event_type, ip="", user_agent="",
+                     detail=None, is_bot=False):
         conn = self._connect()
         conn.execute(
-            "INSERT INTO events (campaign_id, rid, event_type, timestamp, ip_address, user_agent, detail)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO events (campaign_id, rid, event_type, timestamp, ip_address,"
+            " user_agent, detail, is_bot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 campaign_id,
                 rid,
@@ -182,6 +194,7 @@ class CampaignManager:
                 ip,
                 user_agent,
                 json.dumps(detail or {}),
+                1 if is_bot else 0,
             ),
         )
         conn.commit()

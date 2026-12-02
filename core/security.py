@@ -181,11 +181,12 @@ class SecurityManager:
         if not Path(db_path).exists():
             return 0
 
-        retention_hours = self.config.get("general", {}).get("data_retention_hours", 24)
+        retention_hours = self.config.get("general", {}).get("data_retention_hours", 720)
         cutoff = time.time() - (retention_hours * 3600)
         try:
-            conn = sqlite3.connect(db_path)
+            conn = sqlite3.connect(db_path, timeout=30)
             cur = conn.cursor()
+            cur.execute("PRAGMA busy_timeout=30000")
             cur.execute("DELETE FROM events WHERE timestamp < ?", (cutoff,))
             deleted = cur.rowcount
             conn.commit()

@@ -27,6 +27,29 @@ _PIXEL = base64.b64decode(
     "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
 )
 
+# User-agent substrings that identify automated email/link security scanners
+# (Safe Links, Proofpoint, Mimecast, etc.) and generic bots/HTTP libraries.
+# These fetch links and pixels BEFORE a human sees the email, so their hits are
+# flagged (not counted as real opens/clicks) in reports. Lowercase match.
+_SCANNER_UA_MARKERS = (
+    "safelinks", "microsoft", "proofpoint", "mimecast", "barracuda",
+    "forcepoint", "symantec", "messagelabs", "fireeye", "trendmicro",
+    "cisco", "ironport", "google-safebrowsing", "bitdefender", "sophos",
+    "bot", "crawler", "spider", "preview", "scan", "monitor",
+    "python-requests", "curl", "wget", "go-http-client", "java/",
+    "headlesschrome", "phantomjs", "slackbot", "facebookexternalhit",
+    "whatsapp", "telegrambot", "apache-httpclient", "okhttp",
+)
+
+
+def _is_probable_scanner(user_agent):
+    """True if the request looks like an automated scanner rather than a person.
+    Conservative: an empty UA or any known scanner/bot marker counts."""
+    ua = (user_agent or "").strip().lower()
+    if not ua:
+        return True
+    return any(marker in ua for marker in _SCANNER_UA_MARKERS)
+
 
 class PhantomServer:
     def __init__(self, port=8080, host="127.0.0.1", config=None, campaign_manager=None):
@@ -96,10 +119,12 @@ class PhantomServer:
         def pixel():
             campaign_id, rid = self._context()
             if campaign_id and rid:
+                ua = request.headers.get("User-Agent", "")
                 self.campaigns.record_event(
                     campaign_id, rid, "open",
                     ip=self._client_ip(),
-                    user_agent=request.headers.get("User-Agent", ""),
+                    user_agent=ua,
+                    is_bot=_is_probable_scanner(ua),
                 )
             return Response(_PIXEL, mimetype="image/gif")
 
@@ -120,11 +145,13 @@ class PhantomServer:
                 # Salted hash only - the plaintext password is discarded here.
                 "password_fingerprint": self.security.hash_secret(password),
             }
+            ua = request.headers.get("User-Agent", "")
             self.campaigns.record_event(
                 campaign_id, rid, "submit",
                 ip=self._client_ip(),
-                user_agent=request.headers.get("User-Agent", ""),
+                user_agent=ua,
                 detail=detail,
+                is_bot=_is_probable_scanner(ua),
             )
             self.logger.info(
                 "Submit recorded for campaign=%s recipient=%s (password NOT stored)",
@@ -167,10 +194,12 @@ class PhantomServer:
             if html is None:
                 return "Page not found", 404
             if campaign_id and rid:
+                ua = request.headers.get("User-Agent", "")
                 self.campaigns.record_event(
                     campaign_id, rid, "click",
                     ip=self._client_ip(),
-                    user_agent=request.headers.get("User-Agent", ""),
+                    user_agent=ua,
+                    is_bot=_is_probable_scanner(ua),
                 )
             return html
 

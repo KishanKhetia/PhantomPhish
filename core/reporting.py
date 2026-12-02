@@ -23,48 +23,58 @@ class ReportBuilder:
         recipients = self.cm.list_recipients(campaign_id)
         events = self.cm.events_for_campaign(campaign_id)
 
+        def _blank(email=None, name=None):
+            return {
+                "email": email, "name": name,
+                "opened": False, "clicked": False, "submitted": False,
+                "first_open": None, "first_click": None, "submit_time": None,
+                "ip": None, "user_agent": None,
+                "automated_hits": 0,   # scanner/bot hits (not counted as human activity)
+            }
+
         by_recipient = {}
         for rec in recipients:
-            by_recipient[rec["rid"]] = {
-                "email": rec.get("email"),
-                "name": rec.get("name"),
-                "opened": False,
-                "clicked": False,
-                "submitted": False,
-                "first_open": None,
-                "first_click": None,
-                "submit_time": None,
-                "ip": None,
-                "user_agent": None,
-            }
+            by_recipient[rec["rid"]] = _blank(rec.get("email"), rec.get("name"))
+
+        # Device attribution (ip/user_agent) prefers the strongest human signal:
+        # submit > click > open, latest within a rank wins. So a recipient who
+        # clicked but never submitted still gets their IP/UA from the click.
+        _RANK = {"open": 1, "click": 2, "submit": 3}
+        attr_rank = {}
 
         for ev in events:
             rid = ev["rid"]
-            entry = by_recipient.setdefault(
-                rid,
-                {
-                    "email": None, "name": None, "opened": False, "clicked": False,
-                    "submitted": False, "first_open": None, "first_click": None,
-                    "submit_time": None, "ip": None, "user_agent": None,
-                },
-            )
+            entry = by_recipient.setdefault(rid, _blank())
             ts = ev["timestamp"]
-            if ev["event_type"] == "open":
+            etype = ev["event_type"]
+
+            # Flag automated scanner traffic instead of counting it as a person.
+            if ev["is_bot"] if "is_bot" in ev.keys() else False:
+                entry["automated_hits"] += 1
+                continue
+
+            if etype == "open":
                 entry["opened"] = True
                 entry["first_open"] = entry["first_open"] or ts
-            elif ev["event_type"] == "click":
+            elif etype == "click":
                 entry["clicked"] = True
                 entry["first_click"] = entry["first_click"] or ts
-            elif ev["event_type"] == "submit":
+            elif etype == "submit":
                 entry["submitted"] = True
                 entry["submit_time"] = ts
+
+            rank = _RANK.get(etype, 0)
+            if rank and rank >= attr_rank.get(rid, 0) and ev["ip_address"]:
                 entry["ip"] = ev["ip_address"]
                 entry["user_agent"] = ev["user_agent"]
+                attr_rank[rid] = rank
 
         total = len(by_recipient) or 0
         opened = sum(1 for e in by_recipient.values() if e["opened"])
         clicked = sum(1 for e in by_recipient.values() if e["clicked"])
         submitted = sum(1 for e in by_recipient.values() if e["submitted"])
+        automated_events = sum(e["automated_hits"] for e in by_recipient.values())
+        recipients_with_bots = sum(1 for e in by_recipient.values() if e["automated_hits"])
 
         def pct(n):
             return round((n / total) * 100, 1) if total else 0.0
@@ -79,6 +89,8 @@ class ReportBuilder:
                 "open_rate": pct(opened),
                 "click_rate": pct(clicked),
                 "submit_rate": pct(submitted),
+                "automated_events_flagged": automated_events,
+                "recipients_with_automated_hits": recipients_with_bots,
             },
             "recipients": by_recipient,
         }
@@ -102,6 +114,10 @@ class ReportBuilder:
             f"  Opened     : {t['opened']:>4}  ({t['open_rate']}%)",
             f"  Clicked    : {t['clicked']:>4}  ({t['click_rate']}%)",
             f"  Submitted  : {t['submitted']:>4}  ({t['submit_rate']}%)",
+            "",
+            f"  Rates count human activity only. Automated scanner hits flagged and"
+            f" excluded: {t['automated_events_flagged']} "
+            f"(across {t['recipients_with_automated_hits']} recipient(s)).",
             "",
             "  Per-recipient:",
             f"  {'name':<20} {'email':<28} {'open':>5} {'click':>6} {'submit':>7}  {'submitted at':<19}",
@@ -134,6 +150,7 @@ class ReportBuilder:
         writer.writerow([
             "name", "email", "opened", "clicked", "submitted",
             "first_open", "first_click", "submitted_at", "ip_address", "user_agent",
+            "automated_hits",
         ])
         for entry in report["recipients"].values():
             writer.writerow([
@@ -143,6 +160,7 @@ class ReportBuilder:
                 _fmt(entry.get("first_open")), _fmt(entry.get("first_click")),
                 _fmt(entry.get("submit_time")),
                 entry.get("ip") or "", entry.get("user_agent") or "",
+                entry.get("automated_hits", 0),
             ])
         return buf.getvalue()
 

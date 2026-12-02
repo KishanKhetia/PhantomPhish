@@ -3,7 +3,9 @@
 
 general:
   debug: false
-  data_retention_hours: 24     # captured events are auto-purged after this window
+  data_retention_hours: 720    # auto-purge events older than this (default 30 days).
+                               # Keep it longer than your engagement; too short
+                               # silently deletes results mid-exercise.
   default_port: 8080
   bind_host: "127.0.0.1"       # bind to loopback by default; change only for a real exercise
 

@@ -31,7 +31,7 @@ defensible:
   (Evilginx2/Modlishka-style) capabilities are intentionally **not** implemented
   — see [core/evasion.py](core/evasion.py) and [modules/](modules/).
 - **Automatic data retention limits.** Captured events auto-purge after a
-  configurable window (default 24h).
+  configurable window (default 30 days).
 
 ## Quick start
 
