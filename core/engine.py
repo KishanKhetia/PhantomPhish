@@ -33,6 +33,7 @@ DEFAULT_CONFIG = {
     "security": {
         "auto_cleanup": True,
         "authorization_acknowledged": False,
+        "capture_credentials": False,
         "encryption_key": "change_this_to_a_secure_random_key",
     },
 }

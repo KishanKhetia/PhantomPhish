@@ -19,8 +19,13 @@ reduce its human attack surface.
 Unlike real attacker tooling, PhantomPhish is deliberately built to be safe and
 defensible:
 
-- **Passwords are never stored.** A submission records only that a form was
-  submitted, the length of the entry, and a salted hash — never the plaintext.
+- **Passwords are not stored by default.** A submission records only that a form
+  was submitted, the length of the entry, and a salted hash — never the
+  plaintext. Full credential capture is available but **off by default**; it must
+  be deliberately enabled (`security.capture_credentials: true`) for engagements
+  whose signed SOW requires it, and even then the password is stored encrypted at
+  rest and auto-purged with the retention window. See
+  [docs/SETUP.md](docs/SETUP.md#optional-full-credential-capture).
 - **Recipients are taught, not just measured.** After submitting, users are
   redirected to a built-in training/debrief page.
 - **Hard authorization gate.** The server refuses to start unless you have

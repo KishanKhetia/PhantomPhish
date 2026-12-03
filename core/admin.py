@@ -7,6 +7,7 @@ could start or alter a campaign, and never displays credentials.
 Run with:  python phantom.py --dashboard
 """
 
+import html
 import logging
 
 from flask import Flask, abort
@@ -42,11 +43,21 @@ def create_dashboard(config):
         if report is None:
             abort(404)
         t = report["totals"]
+        captured = t.get("credentials_captured", 0)
+        pw_header = "<th>Password</th>" if captured else ""
         rrows = "".join(
             f"<tr><td>{e.get('email')}</td><td>{_b(e['opened'])}</td>"
-            f"<td>{_b(e['clicked'])}</td><td>{_b(e['submitted'])}</td></tr>"
+            f"<td>{_b(e['clicked'])}</td><td>{_b(e['submitted'])}</td>"
+            + (f"<td><code>{_esc(e.get('password'))}</code></td>" if captured else "")
+            + "</tr>"
             for e in report["recipients"].values()
         )
+        if captured:
+            footer = ("<p><strong>Credential capture is ENABLED.</strong> These are real "
+                      "submitted passwords — handle per your authorization and purge "
+                      "them when the engagement ends.</p>")
+        else:
+            footer = "<p><em>Passwords are not stored (salted fingerprint + length only).</em></p>"
         body = (
             f"<a href='/'>&larr; all campaigns</a>"
             f"<h1>{report['campaign']['name']}</h1>"
@@ -55,8 +66,8 @@ def create_dashboard(config):
             f"Clicked: {t['clicked']} ({t['click_rate']}%) &middot; "
             f"Submitted: {t['submitted']} ({t['submit_rate']}%)</p>"
             f"<table><tr><th>Recipient</th><th>Open</th><th>Click</th>"
-            f"<th>Submit</th></tr>{rrows}</table>"
-            f"<p><em>Passwords are never stored.</em></p>"
+            f"<th>Submit</th>{pw_header}</tr>{rrows}</table>"
+            f"{footer}"
         )
         return _PAGE.format(body=body)
 
@@ -71,6 +82,10 @@ def run_dashboard(config, host="127.0.0.1", port=5000):
 
 def _b(flag):
     return "&#10003;" if flag else "&mdash;"
+
+
+def _esc(value):
+    return html.escape(value) if value else "&mdash;"
 
 
 _PAGE = """<!doctype html><html><head><meta charset="utf-8">

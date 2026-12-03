@@ -16,6 +16,11 @@ simulation:
 
 security:
   auto_cleanup: true
+  # Capture submitted passwords in FULL (stored encrypted at rest, shown in
+  # reports and the loopback dashboard). OFF by default. Turn this on ONLY when
+  # a signed engagement explicitly requires demonstrated credential capture -
+  # you then hold real, working credentials and must purge them when done.
+  capture_credentials: false
   # Hard gate: the server refuses to start until this is true (or
   # PHANTOMPHISH_AUTHORIZED=1 is set). Flip it only once you have written
   # authorization for the target population.

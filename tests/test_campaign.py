@@ -70,11 +70,35 @@ def test_csv_report_includes_named_attribution(config, tmp_path):
     cm.record_event(cid, rid, "submit", ip="10.0.0.9", user_agent="UA/1.0",
                     detail={"password_length": 7})
 
+    import csv as _csv
     csv_out = ReportBuilder(cm).render_csv(cid)
-    header, *rows = csv_out.strip().splitlines()
-    assert header.startswith("name,email,opened,clicked,submitted")
-    row = [r for r in rows if "victim@corp.com" in r][0]
+    reader = list(_csv.reader(csv_out.strip().splitlines()))
+    header = reader[0]
+    assert header[:5] == ["name", "email", "opened", "clicked", "submitted"]
+    row = [r for r in reader[1:] if "victim@corp.com" in r][0]
     assert "Vic Tim" in row          # the named person
     assert "10.0.0.9" in row         # source IP for the client report
-    # A password value never appears in the deliverable.
-    assert "password" not in csv_out.lower().split("user_agent")[-1]
+    # The password column exists but is EMPTY when capture is off (the default).
+    assert header[-1] == "password"
+    assert row[header.index("password")] == ""
+
+
+def test_captured_password_is_encrypted_at_rest_and_decrypts_in_report(config, tmp_path):
+    cm, sm = _cm(config, tmp_path)
+    cid = cm.create_campaign("Capture", "email/Gmail")
+    rid = cm.add_recipient(cid, "victim@corp.com", name="Vic Tim")
+    # Simulate what the server writes when capture_credentials is ON:
+    detail = {"password_length": 7, "password_enc": sm.encrypt_data("hunter2").decode()}
+    cm.record_event(cid, rid, "submit", ip="10.0.0.9", detail=detail)
+
+    # On disk the plaintext never appears.
+    conn = cm._connect()
+    raw = conn.execute("SELECT detail FROM events WHERE rid=?", (rid,)).fetchone()["detail"]
+    conn.close()
+    assert "hunter2" not in raw
+
+    # But the report decrypts it for the operator.
+    report = ReportBuilder(cm).build(cid)
+    entry = report["recipients"][rid]
+    assert entry["password"] == "hunter2"
+    assert report["totals"]["credentials_captured"] == 1

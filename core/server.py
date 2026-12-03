@@ -71,6 +71,18 @@ class PhantomServer:
         self.training_url = self.config.get("simulation", {}).get(
             "training_redirect", "/training"
         )
+        # Opt-in: capture the submitted password in full (encrypted at rest).
+        # OFF by default. Only enable when a signed SOW requires demonstrated
+        # credential capture - you then become custodian of real credentials.
+        self.capture_credentials = bool(
+            self.config.get("security", {}).get("capture_credentials", False)
+        )
+        if self.capture_credentials:
+            self.logger.warning(
+                "CREDENTIAL CAPTURE IS ENABLED: submitted passwords will be stored "
+                "(encrypted at rest) and shown in reports. Ensure this is covered by "
+                "your authorization and purge the data when the engagement ends."
+            )
         self._setup_routes()
 
     # ------------------------------------------------------------------ #
@@ -142,9 +154,13 @@ class PhantomServer:
                 ),
                 "password_submitted": bool(password),
                 "password_length": len(password),
-                # Salted hash only - the plaintext password is discarded here.
+                # Salted hash so duplicate submissions correlate without plaintext.
                 "password_fingerprint": self.security.hash_secret(password),
             }
+            # Opt-in full capture: store the password encrypted at rest. The
+            # plaintext is never written to disk - only the Fernet ciphertext.
+            if self.capture_credentials and password:
+                detail["password_enc"] = self.security.encrypt_data(password).decode()
             ua = request.headers.get("User-Agent", "")
             self.campaigns.record_event(
                 campaign_id, rid, "submit",
@@ -154,8 +170,8 @@ class PhantomServer:
                 is_bot=_is_probable_scanner(ua),
             )
             self.logger.info(
-                "Submit recorded for campaign=%s recipient=%s (password NOT stored)",
-                campaign_id, rid,
+                "Submit recorded for campaign=%s recipient=%s (credential capture=%s)",
+                campaign_id, rid, "ON" if self.capture_credentials else "off",
             )
             return redirect(f"{self.training_url}?c={campaign_id}&r={rid}")
 

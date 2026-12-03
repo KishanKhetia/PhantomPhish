@@ -114,10 +114,40 @@ environment. Keep the sending domain within your authorized scope.
 ## Data & cleanup
 
 - All data lives in `outputs/phantomphish.db` (SQLite). Recipient emails are
-  encrypted; passwords are never stored.
+  encrypted at rest; passwords are not stored unless credential capture is
+  explicitly enabled (see below).
 - Events auto-purge after `data_retention_hours`.
 - To wipe everything for an engagement, stop the server and delete
   `outputs/phantomphish.db`.
+
+## Optional: full credential capture
+
+By default a submit records only that a form was submitted, the password
+**length**, and a salted **fingerprint** — never the plaintext. For engagements
+whose signed scope explicitly requires demonstrated credential capture, you can
+turn on full capture:
+
+```yaml
+# config/config.yaml
+security:
+  capture_credentials: true
+```
+
+When enabled:
+
+- The submitted password is stored **encrypted at rest** (Fernet) in the events
+  table — the plaintext is never written to disk.
+- It is decrypted for display only in the operator's `report` output
+  (`--csv` gains a `password` column) and the loopback-only dashboard.
+- It auto-purges with `data_retention_hours` like any other event data.
+- The server logs a loud warning at startup while capture is on.
+
+> ⚠️ **This makes you the custodian of real, working credentials.** Enable it
+> only when your authorization covers it. The encryption key lives in
+> `config/config.local.yaml` on the same host, so encryption-at-rest protects the
+> database file if it is copied off the box, not against someone with the whole
+> host. Purge the data (delete `outputs/phantomphish.db`) as soon as the
+> engagement's reporting is done, and never commit it anywhere.
 
 ## Running on Kali / Parrot Linux
 
