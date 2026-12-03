@@ -158,10 +158,39 @@ python phantom.py campaign quickstart \
     --base-url https://YOUR-TUNNEL.trycloudflare.com
 ```
 
-**Real-engagement serving** (instead of Terminal 1's dev server)
+**Real-engagement serving via `wsgi.py` (gunicorn)**
+
+For an actual engagement, run the app under gunicorn instead of the Flask dev
+server. `wsgi.py` is the entry point — it enforces the authorization gate at
+import, so a worker refuses to boot unless `PHANTOMPHISH_AUTHORIZED=1` is set.
+Everything else (create / add-recipients / links / send / report) is unchanged;
+only Terminal 1 differs.
+
 ```bash
-pip install gunicorn
+# in the serving terminal
+cd PhantomPhish
+source venv/bin/activate
+export PHANTOMPHISH_AUTHORIZED=1
+pip install gunicorn                 # first time only
+
+# A) Quick path — bind all interfaces (behind a cloudflared tunnel or on a LAN):
 gunicorn --workers 2 --bind 0.0.0.0:8080 wsgi:application
+
+# B) Production path — bind loopback and front it with a TLS reverse proxy
+#    (nginx/Caddy terminates HTTPS; see docs/SETUP.md for the proxy config):
+gunicorn --workers 2 --bind 127.0.0.1:8080 wsgi:application
+```
+
+`wsgi:application` means "the `application` object in `wsgi.py`" — that's the
+WSGI callable gunicorn serves. `--workers 2` runs two worker processes (the
+retention-cleanup loop is single-flight, so only one worker actually runs it).
+
+Run it as a systemd service so it survives reboots and restarts on failure —
+the unit file is in [docs/SETUP.md](docs/SETUP.md#fronting-with-a-reverse-proxy--tls-engagement-deployment).
+Check it with:
+```bash
+sudo systemctl status phantomphish
+sudo journalctl -u phantomphish -f      # live logs
 ```
 
 **Useful flags**
